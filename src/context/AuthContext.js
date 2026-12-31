@@ -34,11 +34,20 @@ export function AuthProvider({ children }) {
           ? users.find((user) => user.id === session.userId)
           : null;
 
+        if (session && !savedUser) {
+          await AsyncStorage.removeItem(SESSION_KEY);
+        }
+
         if (active) {
           setCurrentUser(savedUser || null);
           setAuthError('');
         }
       } catch {
+        try {
+          await AsyncStorage.removeItem(SESSION_KEY);
+        } catch {
+          // The session state will still fall back to logged out.
+        }
         if (active) {
           setCurrentUser(null);
           setAuthError('Could not restore your saved session.');

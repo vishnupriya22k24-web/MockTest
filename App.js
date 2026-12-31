@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import AuthStack from './src/navigation/AuthStack';
 import MainStack from './src/navigation/MainStack';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import LoadingScreen from './src/screens/LoadingScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -21,7 +22,7 @@ function AppNavigator() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return null;
+    return <LoadingScreen />;
   }
 
   return (

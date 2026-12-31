@@ -3,9 +3,37 @@ import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, St
 import AppTextInput from '../components/AppTextInput.native';
 import AppButton from '../components/AppButton.native';
 import { mobileTheme } from '../theme/mobileTheme';
+import { validateRegistration } from '../utils/validation';
 
-export default function RegistrationScreen({ navigation }) {
+export default function RegistrationScreen({ navigation, onAuthenticated }) {
   const [secure, setSecure] = useState(true);
+  const [form, setForm] = useState({
+    name: '',
+    username: '',
+    email: '',
+    age: '',
+    password: '',
+    confirmPassword: '',
+  });
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+
+  const update = (field, value) => {
+    const nextForm = { ...form, [field]: value };
+    setForm(nextForm);
+    setTouched((current) => ({ ...current, [field]: true }));
+    setErrors(validateRegistration(nextForm).errors);
+  };
+
+  const submit = () => {
+    const validation = validateRegistration(form);
+    setErrors(validation.errors);
+    if (validation.isValid) {
+      onAuthenticated();
+    }
+  };
+
+  const validation = validateRegistration(form);
 
   return (
     <SafeAreaView style={styles.page}>
@@ -20,12 +48,16 @@ export default function RegistrationScreen({ navigation }) {
           <View style={styles.card}>
             <Text style={styles.title}>Create your account</Text>
             <Text style={styles.intro}>Join the adventure and start learning through play.</Text>
-            <AppTextInput label="Student name" icon="👋" placeholder="Enter your full name" autoComplete="name" />
-            <AppTextInput label="Username" icon="@" placeholder="Choose a fun username" autoCapitalize="none" />
-            <AppTextInput label="Email" icon="✉" placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" />
-            <AppTextInput label="Age" icon="🎂" placeholder="Enter age" keyboardType="number-pad" />
+            <AppTextInput label="Student name" icon="👋" placeholder="Enter your full name" autoComplete="name" value={form.name} onChangeText={(value) => update('name', value)} />
+            {touched.name && errors.name ? <Text style={styles.error}>{errors.name}</Text> : null}
+            <AppTextInput label="Username" icon="@" placeholder="Choose a fun username" autoCapitalize="none" value={form.username} onChangeText={(value) => update('username', value)} />
+            {touched.username && errors.username ? <Text style={styles.error}>{errors.username}</Text> : null}
+            <AppTextInput label="Email" icon="✉" placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" value={form.email} onChangeText={(value) => update('email', value)} />
+            {touched.email && errors.email ? <Text style={styles.error}>{errors.email}</Text> : null}
+            <AppTextInput label="Age" icon="🎂" placeholder="Enter age" keyboardType="number-pad" value={form.age} onChangeText={(value) => update('age', value)} />
+            {touched.age && errors.age ? <Text style={styles.error}>{errors.age}</Text> : null}
             <View style={styles.passwordWrap}>
-              <AppTextInput label="Password" icon="🔒" placeholder="At least 6 characters" secureTextEntry={secure} autoComplete="new-password" />
+              <AppTextInput label="Password" icon="🔒" placeholder="At least 6 characters" secureTextEntry={secure} autoComplete="new-password" value={form.password} onChangeText={(value) => update('password', value)} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={secure ? 'Show password' : 'Hide password'}
@@ -35,7 +67,24 @@ export default function RegistrationScreen({ navigation }) {
                 <Text>{secure ? 'Show' : 'Hide'}</Text>
               </Pressable>
             </View>
-            <AppButton text="Register" onPress={() => {}} />
+            {touched.password && errors.password ? <Text style={styles.error}>{errors.password}</Text> : null}
+            <AppTextInput
+              label="Confirm password"
+              icon="🔐"
+              placeholder="Re-enter your password"
+              secureTextEntry={secure}
+              autoComplete="new-password"
+              value={form.confirmPassword}
+              onChangeText={(value) => update('confirmPassword', value)}
+            />
+            {touched.confirmPassword && errors.confirmPassword ? (
+              <Text style={styles.error}>{errors.confirmPassword}</Text>
+            ) : null}
+            <AppButton
+              text="Register"
+              onPress={submit}
+              disabled={!validation.isValid}
+            />
             <Pressable onPress={() => navigation.navigate('Login')}>
               <Text style={styles.login}>
                 Already have an account? <Text style={styles.link}>Log in</Text>
@@ -65,4 +114,5 @@ const styles = StyleSheet.create({
   eye: { position: 'absolute', right: 10, bottom: 14 },
   login: { textAlign: 'center', color: mobileTheme.colors.text.secondary },
   link: { color: mobileTheme.colors.primary.dark, fontWeight: '800' },
+  error: { color: mobileTheme.colors.error.dark, fontSize: 13 },
 });

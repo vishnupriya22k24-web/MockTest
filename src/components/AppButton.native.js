@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
     backgroundColor: mobileTheme.colors.primary.main,
   },
   pressed: {
-    transform: [{ translateY(2 })],
+    transform: [{ translateY: 2 }],
   },
   disabled: {
     opacity: 0.55,

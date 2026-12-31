@@ -3,9 +3,36 @@ import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, StyleSheet, Te
 import AppTextInput from '../components/AppTextInput.native';
 import AppButton from '../components/AppButton.native';
 import { mobileTheme } from '../theme/mobileTheme';
+import { validateLogin } from '../utils/validation';
 
-export default function LoginScreen({ navigation }) {
+export default function LoginScreen({ navigation, onAuthenticated }) {
   const [secure, setSecure] = useState(true);
+  const [identity, setIdentity] = useState('');
+  const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({});
+
+  const updateIdentity = (value) => {
+    setIdentity(value);
+    setTouched((current) => ({ ...current, identity: true }));
+    setErrors(validateLogin({ identity: value, password }).errors);
+  };
+
+  const updatePassword = (value) => {
+    setPassword(value);
+    setTouched((current) => ({ ...current, password: true }));
+    setErrors(validateLogin({ identity, password: value }).errors);
+  };
+
+  const submit = () => {
+    const validation = validateLogin({ identity, password });
+    setErrors(validation.errors);
+    if (validation.isValid) {
+      onAuthenticated();
+    }
+  };
+
+  const validation = validateLogin({ identity, password });
 
   return (
     <SafeAreaView style={styles.page}>
@@ -25,13 +52,18 @@ export default function LoginScreen({ navigation }) {
             autoCapitalize="none"
             autoComplete="username"
             keyboardType="email-address"
+            value={identity}
+            onChangeText={updateIdentity}
           />
+          {touched.identity && errors.identity ? <Text style={styles.error}>{errors.identity}</Text> : null}
           <View style={styles.passwordWrap}>
             <AppTextInput
               label="Password"
               placeholder="Enter your password"
               autoComplete="current-password"
               secureTextEntry={secure}
+              value={password}
+              onChangeText={updatePassword}
             />
             <Pressable
               accessibilityRole="button"
@@ -42,10 +74,15 @@ export default function LoginScreen({ navigation }) {
               <Text>{secure ? 'Show' : 'Hide'}</Text>
             </Pressable>
           </View>
+          {touched.password && errors.password ? <Text style={styles.error}>{errors.password}</Text> : null}
           <Pressable onPress={() => {}}>
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable>
-          <AppButton text="Log in" onPress={() => {}} />
+          <AppButton
+            text="Log in"
+            onPress={submit}
+            disabled={!validation.isValid}
+          />
           <Pressable
             accessibilityRole="button"
             onPress={() => navigation.navigate('Registration')}
@@ -104,5 +141,9 @@ const styles = StyleSheet.create({
   linkInline: {
     color: mobileTheme.colors.primary.dark,
     fontWeight: '800',
+  },
+  error: {
+    color: mobileTheme.colors.error.dark,
+    fontSize: 13,
   },
 });

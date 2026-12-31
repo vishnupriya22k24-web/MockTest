@@ -12,7 +12,7 @@ import GalleryScreen from '../screens/GalleryScreen';
 
 const Stack = createNativeStackNavigator();
 
-export default function MainStack({ onLogout }) {
+export default function MainStack() {
   return (
     <Stack.Navigator
       screenOptions={{
@@ -21,9 +21,7 @@ export default function MainStack({ onLogout }) {
         contentStyle: { backgroundColor: '#F7F8FF' },
       }}
     >
-      <Stack.Screen name="Tabs">
-        {(props) => <BottomTabs {...props} onLogout={onLogout} />}
-      </Stack.Screen>
+      <Stack.Screen name="Tabs" component={BottomTabs} />
       <Stack.Screen name="LearningPaths" component={LearningPathsScreen} />
       <Stack.Screen name="LevelSelection" component={LevelSelectionScreen} />
       <Stack.Screen name="CodingPlayground" component={CodingPlaygroundScreen} />

@@ -7,7 +7,7 @@ import RegistrationScreen from '../screens/RegistrationScreen';
 
 const Stack = createNativeStackNavigator();
 
-export default function AuthStack({ onAuthenticated }) {
+export default function AuthStack() {
   return (
     <Stack.Navigator
       screenOptions={{
@@ -17,16 +17,8 @@ export default function AuthStack({ onAuthenticated }) {
       }}
     >
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
-      <Stack.Screen name="Login">
-        {(props) => (
-          <LoginScreen {...props} onAuthenticated={onAuthenticated} />
-        )}
-      </Stack.Screen>
-      <Stack.Screen name="Registration">
-        {(props) => (
-          <RegistrationScreen {...props} onAuthenticated={onAuthenticated} />
-        )}
-      </Stack.Screen>
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="Registration" component={RegistrationScreen} />
     </Stack.Navigator>
   );
 }

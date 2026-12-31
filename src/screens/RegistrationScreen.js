@@ -4,8 +4,10 @@ import AppTextInput from '../components/AppTextInput.native';
 import AppButton from '../components/AppButton.native';
 import { mobileTheme } from '../theme/mobileTheme';
 import { validateRegistration } from '../utils/validation';
+import { useAuth } from '../context/AuthContext';
 
-export default function RegistrationScreen({ navigation, onAuthenticated }) {
+export default function RegistrationScreen({ navigation }) {
+  const { register, authError, clearAuthError } = useAuth();
   const [secure, setSecure] = useState(true);
   const [form, setForm] = useState({
     name: '',
@@ -21,15 +23,16 @@ export default function RegistrationScreen({ navigation, onAuthenticated }) {
   const update = (field, value) => {
     const nextForm = { ...form, [field]: value };
     setForm(nextForm);
+    clearAuthError();
     setTouched((current) => ({ ...current, [field]: true }));
     setErrors(validateRegistration(nextForm).errors);
   };
 
-  const submit = () => {
+  const submit = async () => {
     const validation = validateRegistration(form);
     setErrors(validation.errors);
     if (validation.isValid) {
-      onAuthenticated();
+      await register(form);
     }
   };
 
@@ -80,6 +83,7 @@ export default function RegistrationScreen({ navigation, onAuthenticated }) {
             {touched.confirmPassword && errors.confirmPassword ? (
               <Text style={styles.error}>{errors.confirmPassword}</Text>
             ) : null}
+            {authError ? <Text style={styles.error}>{authError}</Text> : null}
             <AppButton
               text="Register"
               onPress={submit}

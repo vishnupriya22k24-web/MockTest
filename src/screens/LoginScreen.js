@@ -4,8 +4,10 @@ import AppTextInput from '../components/AppTextInput.native';
 import AppButton from '../components/AppButton.native';
 import { mobileTheme } from '../theme/mobileTheme';
 import { validateLogin } from '../utils/validation';
+import { useAuth } from '../context/AuthContext';
 
-export default function LoginScreen({ navigation, onAuthenticated }) {
+export default function LoginScreen({ navigation }) {
+  const { login, authError, clearAuthError } = useAuth();
   const [secure, setSecure] = useState(true);
   const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
@@ -14,21 +16,23 @@ export default function LoginScreen({ navigation, onAuthenticated }) {
 
   const updateIdentity = (value) => {
     setIdentity(value);
+    clearAuthError();
     setTouched((current) => ({ ...current, identity: true }));
     setErrors(validateLogin({ identity: value, password }).errors);
   };
 
   const updatePassword = (value) => {
     setPassword(value);
+    clearAuthError();
     setTouched((current) => ({ ...current, password: true }));
     setErrors(validateLogin({ identity, password: value }).errors);
   };
 
-  const submit = () => {
+  const submit = async () => {
     const validation = validateLogin({ identity, password });
     setErrors(validation.errors);
     if (validation.isValid) {
-      onAuthenticated();
+      await login({ identity, password });
     }
   };
 
@@ -75,6 +79,7 @@ export default function LoginScreen({ navigation, onAuthenticated }) {
             </Pressable>
           </View>
           {touched.password && errors.password ? <Text style={styles.error}>{errors.password}</Text> : null}
+          {authError ? <Text style={styles.error}>{authError}</Text> : null}
           <Pressable onPress={() => {}}>
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable>

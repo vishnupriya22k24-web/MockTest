@@ -1,15 +1,28 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
 
 import AuthStack from './src/navigation/AuthStack';
 import MainStack from './src/navigation/MainStack';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
 
 const Stack = createNativeStackNavigator();
 
 export default function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  return (
+    <AuthProvider>
+      <AppNavigator />
+    </AuthProvider>
+  );
+}
+
+function AppNavigator() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return null;
+  }
 
   return (
     <NavigationContainer>
@@ -23,18 +36,11 @@ export default function App() {
       >
         {isAuthenticated ? (
           <Stack.Screen name="Main">
-            {(props) => (
-              <MainStack {...props} onLogout={() => setIsAuthenticated(false)} />
-            )}
+            {(props) => <MainStack {...props} />}
           </Stack.Screen>
         ) : (
           <Stack.Screen name="Auth">
-            {(props) => (
-              <AuthStack
-                {...props}
-                onAuthenticated={() => setIsAuthenticated(true)}
-              />
-            )}
+            {(props) => <AuthStack {...props} />}
           </Stack.Screen>
         )}
       </Stack.Navigator>

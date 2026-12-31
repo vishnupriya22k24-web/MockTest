@@ -22,7 +22,7 @@ function TabIcon({ label, color }) {
   );
 }
 
-export default function BottomTabs({ onLogout }) {
+export default function BottomTabs() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -49,9 +49,7 @@ export default function BottomTabs({ onLogout }) {
       <Tab.Screen name="Profile">
         {(props) => <ProfileScreen {...props} />}
       </Tab.Screen>
-      <Tab.Screen name="Settings">
-        {(props) => <SettingsScreen {...props} onLogout={onLogout} />}
-      </Tab.Screen>
+      <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import AppTextInput from '../components/AppTextInput.native';
 import AppButton from '../components/AppButton.native';
 import { mobileTheme } from '../theme/mobileTheme';
@@ -80,7 +80,15 @@ export default function LoginScreen({ navigation }) {
           </View>
           {touched.password && errors.password ? <Text style={styles.error}>{errors.password}</Text> : null}
           {authError ? <Text style={styles.error}>{authError}</Text> : null}
-          <Pressable onPress={() => {}}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(
+                'Password recovery',
+                'Ask a parent or teacher to verify your account and reset the password.',
+              )
+            }
+          >
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable>
           <AppButton

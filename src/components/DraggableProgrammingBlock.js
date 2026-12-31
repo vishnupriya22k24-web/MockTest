@@ -8,6 +8,7 @@ export default function DraggableProgrammingBlock({
   compact = false,
   number,
   workspaceRef,
+  active = false,
 }) {
   const pan = useRef(new Animated.ValueXY()).current;
   const [dragging, setDragging] = useState(false);
@@ -76,6 +77,7 @@ export default function DraggableProgrammingBlock({
         { backgroundColor: block.color },
         compact && styles.compact,
         dragging && styles.dragging,
+        active && styles.active,
         {
           transform: [
             { translateX: pan.x },
@@ -115,6 +117,10 @@ const styles = StyleSheet.create({
     elevation: 12,
     opacity: 0.92,
     zIndex: 100,
+  },
+  active: {
+    borderColor: '#FFD166',
+    borderWidth: 5,
   },
   numberBadge: {
     position: 'absolute',

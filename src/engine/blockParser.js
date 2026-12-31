@@ -17,7 +17,7 @@ export const parseWorkspace = (workspace) => {
     throw new BlockParseError('The coding workspace is invalid.');
   }
 
-  return workspace.map((node) => {
+  return workspace.map((node, index) => {
     if (!node || typeof node !== 'object' || !node.blockId) {
       throw new BlockParseError('A programming block is missing its instruction.');
     }
@@ -30,6 +30,7 @@ export const parseWorkspace = (workspace) => {
       return {
         type: 'loop',
         repeatCount,
+        blockIndex: index,
         children: parseWorkspace(node.children || []),
       };
     }
@@ -52,12 +53,14 @@ export const parseWorkspace = (workspace) => {
         return {
           type: 'function',
           name: node.name || 'main',
+          blockIndex: index,
           body: parseWorkspace(node.children || []),
         };
       }
       return {
         type: 'condition',
         condition: node.blockId,
+        blockIndex: index,
         whenTrue: parseWorkspace(node.children || []),
         whenFalse: parseWorkspace(node.elseChildren || []),
       };
@@ -66,6 +69,7 @@ export const parseWorkspace = (workspace) => {
     return {
       type: 'command',
       blockId: node.blockId,
+      blockIndex: index,
       children: [],
     };
   });

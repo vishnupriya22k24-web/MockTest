@@ -7,6 +7,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  Alert,
 } from 'react-native';
 import { mobileTheme } from '../theme/mobileTheme';
 import { useAuth } from '../context/AuthContext';
@@ -313,6 +314,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       },
       controls: {
         flexDirection: 'row',
+        flexWrap: 'wrap',
         gap: 10,
         marginTop: 14,
       },
@@ -329,6 +331,18 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       runButton: {
         backgroundColor: mobileTheme.colors.primary.main,
       },
+      clearButton: {
+        backgroundColor: '#FFE3E2',
+      },
+      stepButton: {
+        backgroundColor: '#DCF4FC',
+      },
+      pauseButton: {
+        backgroundColor: '#FFF7D6',
+      },
+      controlDisabled: {
+        opacity: 0.45,
+      },
       resetText: {
         color: mobileTheme.colors.text.secondary,
         fontWeight: '800',
@@ -336,6 +350,50 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       runText: {
         color: '#FFFFFF',
         fontWeight: '800',
+      },
+      clearText: {
+        color: mobileTheme.colors.error.dark,
+        fontWeight: '800',
+      },
+      stepText: {
+        color: '#2387B5',
+        fontWeight: '800',
+      },
+      pauseText: {
+        color: '#B86E00',
+        fontWeight: '800',
+      },
+      progressCard: {
+        borderRadius: 16,
+        backgroundColor: '#FFFFFF',
+        marginTop: 12,
+        padding: 12,
+      },
+      progressHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+      },
+      progressLabel: {
+        color: mobileTheme.colors.text.secondary,
+        fontSize: 12,
+        fontWeight: '700',
+      },
+      progressValue: {
+        color: mobileTheme.colors.primary.dark,
+        fontSize: 12,
+        fontWeight: '800',
+      },
+      progressTrack: {
+        height: 8,
+        overflow: 'hidden',
+        borderRadius: 999,
+        backgroundColor: '#EEEAF7',
+        marginTop: 8,
+      },
+      progressFill: {
+        height: '100%',
+        borderRadius: 999,
+        backgroundColor: mobileTheme.colors.accent.turquoise,
       },
       hintCard: {
         borderRadius: 16,
@@ -379,6 +437,12 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   const [executionState, setExecutionState] = useState('ready');
   const [collectedStars, setCollectedStars] = useState([]);
   const [executionError, setExecutionError] = useState('');
+  const [activeBlockIndex, setActiveBlockIndex] = useState(null);
+  const [executionProgress, setExecutionProgress] = useState(0);
+  const executionTraceRef = useRef([]);
+  const executionResultRef = useRef(null);
+  const executionIndexRef = useRef(0);
+  const executionTimerRef = useRef(null);
 
   const addBlock = (blockId) => {
     if (workspace.length >= 12) {
@@ -452,37 +516,56 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   };
 
   const resetPuzzle = () => {
-    setWorkspace([]);
+    if (executionTimerRef.current) {
+      clearInterval(executionTimerRef.current);
+      executionTimerRef.current = null;
+    }
     setRobotPosition(puzzle.start);
     setExecutionState('ready');
     setCollectedStars([]);
     setExecutionError('');
+    setActiveBlockIndex(null);
+    setExecutionProgress(0);
+    executionTraceRef.current = [];
+    executionResultRef.current = null;
+    executionIndexRef.current = 0;
   };
 
-  const runProgram = () => {
-    if (workspace.length === 0) {
-      setExecutionState('add-blocks');
-      return;
+  const clearWorkspace = () => {
+    Alert.alert(
+      'Clear workspace?',
+      'This removes every block in your program.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: () => {
+            if (executionTimerRef.current) {
+              clearInterval(executionTimerRef.current);
+              executionTimerRef.current = null;
+            }
+            setWorkspace([]);
+            resetPuzzle();
+          },
+        },
+      ],
+    );
+  };
+
+  const finishExecution = (result) => {
+    if (executionTimerRef.current) {
+      clearInterval(executionTimerRef.current);
+      executionTimerRef.current = null;
     }
 
-    setExecutionState('running');
-    const result = executeProgram({ workspace, puzzle });
     setExecutionError(result.error || '');
-    setRobotPosition(result.position);
-    setCollectedStars(
-      result.collectedStars.map((key) => {
-        const [row, column] = key.split('-');
-        return key;
-      }),
-    );
-
     if (result.error) {
       setExecutionState('invalid');
       return;
     }
 
     setExecutionState(result.ok ? 'completed' : 'try-again');
-
     if (
       result.ok &&
       currentUser?.id &&
@@ -495,6 +578,155 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         route.params.level,
         3,
       );
+    }
+  };
+
+  const applyTraceItem = (traceItem) => {
+    if (!traceItem) {
+      return;
+    }
+    setActiveBlockIndex(
+      Number.isInteger(traceItem.blockIndex) ? traceItem.blockIndex : null,
+    );
+    if (traceItem.position) {
+      setRobotPosition(traceItem.position);
+      puzzle.collectibleStars.forEach((star) => {
+        if (
+          star.row === traceItem.position.row &&
+          star.column === traceItem.position.column
+        ) {
+          setCollectedStars((current) =>
+            current.includes(`${star.row}-${star.column}`)
+              ? current
+              : [...current, `${star.row}-${star.column}`],
+          );
+        }
+      });
+    }
+  };
+
+  const prepareExecution = () => {
+    if (workspace.length === 0) {
+      setExecutionState('add-blocks');
+      setExecutionError('Add at least one block before running the program.');
+      return null;
+    }
+
+    setRobotPosition(puzzle.start);
+    setCollectedStars([]);
+    setExecutionError('');
+    setActiveBlockIndex(null);
+    setExecutionProgress(0);
+    executionIndexRef.current = 0;
+
+    const result = executeProgram({ workspace, puzzle });
+    executionResultRef.current = result;
+    executionTraceRef.current = result.trace || [];
+    return result;
+  };
+
+  const startRunAnimation = (resume = false) => {
+    const result = executionResultRef.current;
+    const trace = executionTraceRef.current;
+    if (!result || !trace.length) {
+      return;
+    }
+
+    if (executionTimerRef.current) {
+      clearInterval(executionTimerRef.current);
+    }
+
+    if (!resume) {
+      executionIndexRef.current = 0;
+    }
+    setExecutionState('running');
+
+    executionTimerRef.current = setInterval(() => {
+      const index = executionIndexRef.current;
+      if (index >= trace.length) {
+        setExecutionProgress(100);
+        finishExecution(result);
+        return;
+      }
+
+      applyTraceItem(trace[index]);
+      executionIndexRef.current = index + 1;
+      setExecutionProgress(
+        Math.round((executionIndexRef.current / trace.length) * 100),
+      );
+    }, 650);
+  };
+
+  const runProgram = () => {
+    if (executionState === 'paused') {
+      startRunAnimation(true);
+      return;
+    }
+
+    const result = prepareExecution();
+    if (!result) {
+      return;
+    }
+    if (result.error) {
+      setExecutionError(result.error);
+      setExecutionState('invalid');
+      setRobotPosition(result.position);
+      setExecutionProgress(100);
+      return;
+    }
+    startRunAnimation(false);
+  };
+
+  const pauseProgram = () => {
+    if (executionState !== 'running') {
+      return;
+    }
+    if (executionTimerRef.current) {
+      clearInterval(executionTimerRef.current);
+      executionTimerRef.current = null;
+    }
+    setExecutionState('paused');
+  };
+
+  const stepProgram = () => {
+    if (executionState === 'running') {
+      pauseProgram();
+    }
+    if (executionTimerRef.current) {
+      clearInterval(executionTimerRef.current);
+      executionTimerRef.current = null;
+    }
+
+    let result = executionResultRef.current;
+    if (!executionTraceRef.current.length) {
+      result = prepareExecution();
+    }
+    if (!result) {
+      return;
+    }
+    if (result.error) {
+      setExecutionError(result.error);
+      setExecutionState('invalid');
+      setRobotPosition(result.position);
+      return;
+    }
+
+    const trace = executionTraceRef.current;
+    const index = executionIndexRef.current;
+    if (index >= trace.length) {
+      finishExecution(result);
+      return;
+    }
+
+    applyTraceItem(trace[index]);
+    executionIndexRef.current = index + 1;
+    setExecutionProgress(
+      Math.round((executionIndexRef.current / trace.length) * 100),
+    );
+    setExecutionState('paused');
+
+    if (executionIndexRef.current >= trace.length) {
+      finishExecution(result);
     }
   };
 
@@ -667,6 +899,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
                     block={block}
                     compact
                     number={index + 1}
+                    active={activeBlockIndex === index}
                     workspaceRef={workspaceRef}
                     onDrop={(drop) => moveWorkspaceBlock(index, drop.x)}
                   />
@@ -715,6 +948,21 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
           </ScrollView>
         </View>
 
+        <View style={styles.progressCard}>
+          <View style={styles.progressHeader}>
+            <Text style={styles.progressLabel}>Execution progress</Text>
+            <Text style={styles.progressValue}>{executionProgress}%</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${executionProgress}%` },
+              ]}
+            />
+          </View>
+        </View>
+
         <View style={styles.controls}>
           <Pressable
             accessibilityRole="button"
@@ -729,6 +977,41 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            onPress={clearWorkspace}
+            style={({ pressed }) => [
+              styles.controlButton,
+              styles.clearButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.clearText}>Clear</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={stepProgram}
+            style={({ pressed }) => [
+              styles.controlButton,
+              styles.stepButton,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.stepText}>Step</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={pauseProgram}
+            disabled={executionState !== 'running'}
+            style={({ pressed }) => [
+              styles.controlButton,
+              styles.pauseButton,
+              executionState !== 'running' && styles.controlDisabled,
+              pressed && executionState === 'running' && styles.pressed,
+            ]}
+          >
+            <Text style={styles.pauseText}>Pause</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             onPress={runProgram}
             style={({ pressed }) => [
               styles.controlButton,
@@ -736,7 +1019,9 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
               pressed && styles.pressed,
             ]}
           >
-            <Text style={styles.runText}>▶ Run</Text>
+            <Text style={styles.runText}>
+              {executionState === 'paused' ? '▶ Resume' : '▶ Run'}
+            </Text>
           </Pressable>
         </View>
 

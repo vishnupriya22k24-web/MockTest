@@ -59,6 +59,11 @@ export const executeProgram = ({ workspace, puzzle }) => {
       }
 
       if (command.type === 'loop') {
+        trace.push({
+          type: 'loop',
+          blockIndex: command.blockIndex,
+          position: { ...position },
+        });
         for (let index = 0; index < command.repeatCount; index += 1) {
           executeCommands(command.children, depth + 1);
         }
@@ -66,6 +71,11 @@ export const executeProgram = ({ workspace, puzzle }) => {
       }
 
       if (command.type === 'condition') {
+        trace.push({
+          type: 'condition',
+          blockIndex: command.blockIndex,
+          position: { ...position },
+        });
         const branch = conditionIsTrue(command.condition)
           ? command.whenTrue
           : command.whenFalse;
@@ -76,7 +86,12 @@ export const executeProgram = ({ workspace, puzzle }) => {
       if (command.type === 'function') {
         commandCount += 1;
         functions[command.name] = () => executeCommands(command.body, depth + 1);
-        trace.push({ type: 'function_defined', name: command.name });
+        trace.push({
+          type: 'function_defined',
+          name: command.name,
+          blockIndex: command.blockIndex,
+          position: { ...position },
+        });
         continue;
       }
 
@@ -84,10 +99,10 @@ export const executeProgram = ({ workspace, puzzle }) => {
 
       switch (command.blockId) {
         case 'start':
-          trace.push({ type: 'start', position: { ...position } });
+          trace.push({ type: 'start', position: { ...position }, blockIndex: command.blockIndex });
           break;
         case 'end':
-          trace.push({ type: 'end', position: { ...position } });
+          trace.push({ type: 'end', position: { ...position }, blockIndex: command.blockIndex });
           break;
         case 'move_forward': {
           const result = moveForward({
@@ -97,6 +112,9 @@ export const executeProgram = ({ workspace, puzzle }) => {
           });
           position = result.position;
           position.direction = direction;
+          if (trace.length) {
+            trace[trace.length - 1].blockIndex = command.blockIndex;
+          }
           if (result.blocked) {
             throw new BlockExecutionError(
               'Robo could not move because the path was blocked.',
@@ -108,12 +126,12 @@ export const executeProgram = ({ workspace, puzzle }) => {
         case 'turn_left':
           direction = turnDirection(direction, 'left');
           position.direction = direction;
-          trace.push({ type: 'turn', direction, position: { ...position } });
+          trace.push({ type: 'turn', direction, position: { ...position }, blockIndex: command.blockIndex });
           break;
         case 'turn_right':
           direction = turnDirection(direction, 'right');
           position.direction = direction;
-          trace.push({ type: 'turn', direction, position: { ...position } });
+          trace.push({ type: 'turn', direction, position: { ...position }, blockIndex: command.blockIndex });
           break;
         case 'create_function':
         case 'define_function':

@@ -9,7 +9,7 @@ export const levels = [
     destination: { row: 3, column: 4 },
     obstacles: [],
     collectibleStars: [{ row: 3, column: 2 }],
-    availableBlocks: ['move_forward', 'turn_right', 'turn_left'],
+    availableBlocks: ['start', 'move_forward', 'turn_right', 'turn_left', 'end'],
     difficulty: 'Beginner',
     hints: ['Place four move blocks from left to right.', 'One star is on the way.'],
     completion: { destinationRequired: true, allStarsRequired: true },

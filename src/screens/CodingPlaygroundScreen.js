@@ -12,21 +12,11 @@ import { mobileTheme } from '../theme/mobileTheme';
 import { useAuth } from '../context/AuthContext';
 import { completeLevel } from '../utils/levelProgress';
 import { levels } from '../data/levels';
-
-const blockLabels = {
-  move_forward: ['Move forward', '↑', '#46B7E9'],
-  turn_right: ['Turn right', '↻', '#43D3C6'],
-  turn_left: ['Turn left', '↺', '#A78BFA'],
-  repeat_2: ['Repeat 2', '×2', '#FFD166'],
-  repeat_3: ['Repeat 3', '×3', '#FF9F43'],
-  repeat_4: ['Repeat 4', '×4', '#EF6461'],
-  repeat_5: ['Repeat 5', '×5', '#F5A623'],
-  if_path_clear: ['If clear', '?', '#43D3C6'],
-  if_obstacle: ['If obstacle', '!', '#FF9F43'],
-  else: ['Else', 'EL', '#A78BFA'],
-  create_function: ['Create function', 'ƒ', '#7C5CFC'],
-  call_function: ['Call function', 'CALL', '#46B7E9'],
-};
+import {
+  getProgrammingBlock,
+  programmingBlockList,
+} from '../data/programmingBlocks';
+import { ProgrammingBlock } from '../components/ProgrammingBlock';
 
 export default function CodingPlaygroundScreen({ navigation, route }) {
   const { currentUser } = useAuth();
@@ -532,22 +522,13 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             contentContainerStyle={styles.toolbox}
           >
             {puzzle.availableBlocks.map((blockId) => {
-              const [label, icon, color] =
-                blockLabels[blockId] || ['Block', '•', '#7C5CFC'];
+              const block = getProgrammingBlock(blockId);
               return (
-                <Pressable
+                <ProgrammingBlock
                   key={blockId}
-                  accessibilityRole="button"
+                  block={block}
                   onPress={() => addBlock(blockId)}
-                  style={({ pressed }) => [
-                    styles.toolBlock,
-                    { backgroundColor: color },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.toolIcon}>{icon}</Text>
-                  <Text style={styles.toolLabel}>{label}</Text>
-                </Pressable>
+                />
               );
             })}
           </ScrollView>
@@ -571,19 +552,15 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
               </View>
             ) : (
               workspace.map((blockId, index) => {
-                const [label, icon, color] =
-                  blockLabels[blockId] || ['Block', '•', '#7C5CFC'];
+                const block = getProgrammingBlock(blockId);
                 return (
-                  <Pressable
+                  <ProgrammingBlock
                     key={`${blockId}-${index}`}
-                    accessibilityRole="button"
+                    block={block}
+                    compact
+                    number={index + 1}
                     onPress={() => removeBlock(index)}
-                    style={[styles.workspaceBlock, { backgroundColor: color }]}
-                  >
-                    <Text style={styles.workspaceNumber}>{index + 1}</Text>
-                    <Text style={styles.workspaceIcon}>{icon}</Text>
-                    <Text style={styles.workspaceLabel}>{label}</Text>
-                  </Pressable>
+                  />
                 );
               })
             )}

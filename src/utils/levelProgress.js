@@ -20,6 +20,8 @@ export const completeLevel = async (userId, pathId, levelNumber, stars = 3) => {
   progress[levelKey] = {
     completed: true,
     stars: Math.max(current?.stars || 0, stars),
+    completedAt: current?.completedAt || new Date().toISOString(),
+    lastCompletedAt: new Date().toISOString(),
   };
 
   await AsyncStorage.setItem(getProgressKey(userId), JSON.stringify(progress));

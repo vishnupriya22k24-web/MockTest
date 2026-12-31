@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   Pressable,
   SafeAreaView,
@@ -8,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { mobileTheme } from '../theme/mobileTheme';
+import { useAuth } from '../context/AuthContext';
+import { getLevelProgress } from '../utils/levelProgress';
 
 const levelPaths = [
   {
@@ -19,8 +23,8 @@ const levelPaths = [
       ['Welcome to Coding', 'Meet Start, End and the command blocks.', 'Beginner'],
       ['Take a Step', 'Move the robot one block at a time.', 'Beginner'],
       ['Turn the Corner', 'Use turn blocks to change direction.', 'Beginner'],
-      ['Make a Path', 'Place movement blocks in the right order.', 'Beginner'],
-      ['Robot Crossing', 'Guide Robo across the first course.', 'Easy'],
+      ['Make a Path', 'Place movement blocks in the right order.', 'Intermediate'],
+      ['Robot Crossing', 'Guide Robo across the first course.', 'Advanced'],
     ],
   },
   {
@@ -29,11 +33,11 @@ const levelPaths = [
     icon: '🔁',
     accent: '#DCF4FC',
     levels: [
-      ['Repeat a Move', 'Use a repeat block for repeated steps.', 'Easy'],
-      ['The Long Road', 'Reduce repeated commands with a loop.', 'Easy'],
-      ['Circle Dance', 'Combine repeats and turn blocks.', 'Easy'],
-      ['Loop Builder', 'Build a loop with two commands.', 'Medium'],
-      ['Loop Inside a Loop', 'Use nested loops for a pattern.', 'Medium'],
+      ['Repeat a Move', 'Use a repeat block for repeated steps.', 'Beginner'],
+      ['The Long Road', 'Reduce repeated commands with a loop.', 'Beginner'],
+      ['Circle Dance', 'Combine repeats and turn blocks.', 'Intermediate'],
+      ['Loop Builder', 'Build a loop with two commands.', 'Intermediate'],
+      ['Loop Inside a Loop', 'Use nested loops for a pattern.', 'Advanced'],
     ],
   },
   {
@@ -42,11 +46,11 @@ const levelPaths = [
     icon: '🔀',
     accent: '#FFF7D6',
     levels: [
-      ['What If?', 'Choose an action with an IF statement.', 'Medium'],
-      ['Two Choices', 'Use IF / ELSE to handle outcomes.', 'Medium'],
-      ['Sensor Check', 'React when the robot finds an obstacle.', 'Medium'],
-      ['Smart Robot', 'Combine conditions to make decisions.', 'Challenge'],
-      ['Decision Maze', 'Solve a maze using choices and checks.', 'Challenge'],
+      ['What If?', 'Choose an action with an IF statement.', 'Beginner'],
+      ['Two Choices', 'Use IF / ELSE to handle outcomes.', 'Intermediate'],
+      ['Sensor Check', 'React when the robot finds an obstacle.', 'Intermediate'],
+      ['Smart Robot', 'Combine conditions to make decisions.', 'Advanced'],
+      ['Decision Maze', 'Solve a maze using choices and checks.', 'Advanced'],
     ],
   },
   {
@@ -55,20 +59,36 @@ const levelPaths = [
     icon: '🧩',
     accent: '#E5FBF8',
     levels: [
-      ['Create a Function', 'Bundle useful steps into a function.', 'Challenge'],
-      ['Call It Back', 'Call a function from the main sequence.', 'Challenge'],
-      ['Reusable Steps', 'Reuse one function more than once.', 'Challenge'],
-      ['Function Pattern', 'Combine functions to draw a pattern.', 'Challenge'],
-      ['Master Builder', 'Build and reuse a complete solution.', 'Master'],
+      ['Create a Function', 'Bundle useful steps into a function.', 'Beginner'],
+      ['Call It Back', 'Call a function from the main sequence.', 'Intermediate'],
+      ['Reusable Steps', 'Reuse one function more than once.', 'Intermediate'],
+      ['Function Pattern', 'Combine functions to draw a pattern.', 'Advanced'],
+      ['Master Builder', 'Build and reuse a complete solution.', 'Advanced'],
     ],
   },
 ];
 
 export default function LevelSelectionScreen({ navigation, route }) {
+  const { currentUser } = useAuth();
   const selectedPathId = route.params?.pathId;
   const [activePath, setActivePath] = useState(
     selectedPathId ||
       levelPaths[0].id,
+  );
+  const [progress, setProgress] = useState({});
+
+  const loadProgress = useCallback(async () => {
+    if (!currentUser?.id) {
+      setProgress({});
+      return;
+    }
+    setProgress(await getLevelProgress(currentUser.id));
+  }, [currentUser?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadProgress();
+    }, [loadProgress]),
   );
 
   const path = useMemo(
@@ -76,8 +96,6 @@ export default function LevelSelectionScreen({ navigation, route }) {
       levelPaths.find((item) => item.id === activePath) || levelPaths[0],
     [activePath],
   );
-
-  let levelNumber = 0;
 
   return (
     <SafeAreaView style={styles.page}>
@@ -142,9 +160,15 @@ export default function LevelSelectionScreen({ navigation, route }) {
             }
 
             return currentPath.levels.map(([title, objective, difficulty], index) => {
-              levelNumber += 1;
-              const unlocked = levelNumber <= 3;
-              const stars = unlocked ? (index % 3) + 1 : 0;
+              const levelNumber = index + 1;
+              const levelKey = `${currentPath.id}-${levelNumber}`;
+              const levelProgress = progress[levelKey];
+              const completed = Boolean(levelProgress?.completed);
+              const previousKey = `${currentPath.id}-${levelNumber - 1}`;
+              const unlocked =
+                levelNumber === 1 ||
+                Boolean(progress[previousKey]?.completed);
+              const stars = completed ? levelProgress.stars || 0 : 0;
 
               return (
                 <View
@@ -174,6 +198,13 @@ export default function LevelSelectionScreen({ navigation, route }) {
                           {'☆'.repeat(3 - stars)}
                         </Text>
                       </Text>
+                      {completed ? (
+                        <Text style={styles.completedStatus}>Completed</Text>
+                      ) : (
+                        <Text style={styles.pendingStatus}>
+                          {unlocked ? 'Not completed' : 'Locked'}
+                        </Text>
+                      )}
                     </View>
                   </View>
 
@@ -184,6 +215,7 @@ export default function LevelSelectionScreen({ navigation, route }) {
                     onPress={() =>
                       navigation.navigate('CodingPlayground', {
                         pathTitle: currentPath.title,
+                        pathId: currentPath.id,
                         level: levelNumber,
                         levelTitle: title,
                       })
@@ -200,7 +232,11 @@ export default function LevelSelectionScreen({ navigation, route }) {
                         !unlocked && styles.startTextLocked,
                       ]}
                     >
-                      {unlocked ? 'Start Level' : 'Locked'}
+                      {completed
+                        ? 'Play Again'
+                        : unlocked
+                          ? 'Start Level'
+                          : 'Locked'}
                     </Text>
                   </Pressable>
                 </View>
@@ -363,6 +399,18 @@ const styles = StyleSheet.create({
   },
   emptyStars: {
     color: '#D7D3E3',
+  },
+  completedStatus: {
+    color: mobileTheme.colors.success.dark,
+    fontSize: 10,
+    fontWeight: '800',
+    marginLeft: 8,
+  },
+  pendingStatus: {
+    color: mobileTheme.colors.text.muted,
+    fontSize: 10,
+    fontWeight: '700',
+    marginLeft: 8,
   },
   startButton: {
     minWidth: 76,

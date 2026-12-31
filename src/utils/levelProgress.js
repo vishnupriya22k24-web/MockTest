@@ -13,6 +13,10 @@ export const getLevelProgress = async (userId) => {
 };
 
 export const completeLevel = async (userId, pathId, levelNumber, stars = 3) => {
+  if (!userId) {
+    throw new Error('A signed-in student is required to save progress.');
+  }
+
   const progress = await getLevelProgress(userId);
   const levelKey = `${pathId}-${levelNumber}`;
   const current = progress[levelKey];

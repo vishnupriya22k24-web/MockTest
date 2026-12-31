@@ -35,6 +35,21 @@ export const parseWorkspace = (workspace) => {
       };
     }
 
+    if (node.kind === 'function') {
+      if (
+        node.blockId !== 'create_function' &&
+        node.blockId !== 'define_function'
+      ) {
+        throw new BlockParseError('This function container is invalid.');
+      }
+      return {
+        type: 'function',
+        name: node.name || 'main',
+        blockIndex: index,
+        body: parseWorkspace(node.children || []),
+      };
+    }
+
     if (node.kind === 'condition') {
       if (
         node.blockId !== 'if_path_clear' &&
@@ -43,20 +58,6 @@ export const parseWorkspace = (workspace) => {
         throw new BlockParseError('This condition block is invalid.');
       }
 
-      if (node.kind === 'function') {
-        if (
-          node.blockId !== 'create_function' &&
-          node.blockId !== 'define_function'
-        ) {
-          throw new BlockParseError('This function container is invalid.');
-        }
-        return {
-          type: 'function',
-          name: node.name || 'main',
-          blockIndex: index,
-          body: parseWorkspace(node.children || []),
-        };
-      }
       return {
         type: 'condition',
         condition: node.blockId,

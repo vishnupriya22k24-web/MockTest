@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [8837354] - 2026-12-31 12:22:45 IST
+
+- **Progression**: `a8de5f4` --> `8837354`
+- **Old Commit Hash**: `a8de5f4`
+- **New Commit Hash**: `8837354`
+- **Timestamp (IST)**: `2026-12-31 12:22:45 IST`
+- **Commit Message**: `create authentication local storage`
+
+### Progression Summary
+Added an AsyncStorage-backed authentication context for registration, login and logout.
+Persisted registered users and the current session while preventing duplicate usernames and emails.
+Connected login, registration, profile and settings to stored per-user information.
+
+### Keylogger Report
+The latest keylogger log is present at setup/keylogger/Windows/logs/2026-12-31__12-00-16.log.
+No authentication storage comparison could be reconstructed reliably from the available log content.
+The authentication commit added the AuthContext and wired it through Expo navigation and screens.
+
+---
+
 ## [e1afa01] - 2026-12-31 12:15:13 IST
 
 - **Progression**: `04ef350` --> `e1afa01`

@@ -18,6 +18,10 @@ import {
 } from '../data/programmingBlocks';
 import DraggableProgrammingBlock from '../components/DraggableProgrammingBlock';
 import { executeProgram } from '../engine/blockExecutor';
+import {
+  validateInstructionList,
+  validatePuzzleResult,
+} from '../engine/puzzleValidator';
 
 export default function CodingPlaygroundScreen({ navigation, route }) {
   const { currentUser } = useAuth();
@@ -559,15 +563,28 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       executionTimerRef.current = null;
     }
 
-    setExecutionError(result.error || '');
-    if (result.error) {
-      setExecutionState('invalid');
+    const validation = validatePuzzleResult({
+      puzzle,
+      result,
+    });
+    setExecutionError(
+      validation.ok ? '' : validation.message,
+    );
+
+    if (!validation.ok) {
+      setExecutionState(
+        validation.code === 'collision' ||
+        validation.code === 'invalid-instruction' ||
+        validation.code === 'execution-limit'
+          ? 'invalid'
+          : 'try-again',
+      );
       return;
     }
 
-    setExecutionState(result.ok ? 'completed' : 'try-again');
+    setExecutionState('completed');
     if (
-      result.ok &&
+      validation.ok &&
       currentUser?.id &&
       route.params?.pathId &&
       route.params?.level
@@ -606,9 +623,10 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   };
 
   const prepareExecution = () => {
-    if (workspace.length === 0) {
+    const instructionValidation = validateInstructionList(workspace);
+    if (!instructionValidation.ok) {
       setExecutionState('add-blocks');
-      setExecutionError('Add at least one block before running the program.');
+      setExecutionError(instructionValidation.message);
       return null;
     }
 
@@ -629,6 +647,9 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     const result = executionResultRef.current;
     const trace = executionTraceRef.current;
     if (!result || !trace.length) {
+      if (result) {
+        finishExecution(result);
+      }
       return;
     }
 
@@ -667,13 +688,6 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     if (!result) {
       return;
     }
-    if (result.error) {
-      setExecutionError(result.error);
-      setExecutionState('invalid');
-      setRobotPosition(result.position);
-      setExecutionProgress(100);
-      return;
-    }
     startRunAnimation(false);
   };
 
@@ -704,13 +718,6 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     if (!result) {
       return;
     }
-    if (result.error) {
-      setExecutionError(result.error);
-      setExecutionState('invalid');
-      setRobotPosition(result.position);
-      return;
-    }
-
     const trace = executionTraceRef.current;
     const index = executionIndexRef.current;
     if (index >= trace.length) {

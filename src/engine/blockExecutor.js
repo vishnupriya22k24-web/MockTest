@@ -175,6 +175,7 @@ export const executeProgram = ({ workspace, puzzle }) => {
       error: null,
       destinationReached,
       allStarsCollected,
+      commandCount,
     };
   } catch (error) {
     return {
@@ -188,6 +189,7 @@ export const executeProgram = ({ workspace, puzzle }) => {
           : 'The program could not be executed.',
       destinationReached: false,
       allStarsCollected: false,
+      commandCount,
     };
   }
 };

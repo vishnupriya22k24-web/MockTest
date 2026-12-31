@@ -22,6 +22,8 @@ import {
   validateInstructionList,
   validatePuzzleResult,
 } from '../engine/puzzleValidator';
+import { getPuzzleHint } from '../utils/hintAssistant';
+import { calculateStars } from '../utils/hintAssistant';
 
 export default function CodingPlaygroundScreen({ navigation, route }) {
   const { currentUser } = useAuth();
@@ -367,6 +369,49 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         color: '#B86E00',
         fontWeight: '800',
       },
+      assistantCard: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: 16,
+        backgroundColor: '#FFF7D6',
+        marginTop: 12,
+        padding: 12,
+      },
+      assistantRobot: {
+        fontSize: 34,
+        marginRight: 10,
+      },
+      assistantCopy: {
+        flex: 1,
+      },
+      assistantTitle: {
+        color: mobileTheme.colors.text.primary,
+        fontWeight: '800',
+      },
+      assistantMessage: {
+        color: mobileTheme.colors.text.secondary,
+        fontSize: 12,
+        marginTop: 3,
+      },
+      hintButton: {
+        minHeight: 48,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 14,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 2,
+        borderColor: '#E8E0FF',
+        marginTop: 10,
+      },
+      hintButtonIcon: {
+        fontSize: 18,
+        marginRight: 7,
+      },
+      hintButtonText: {
+        color: mobileTheme.colors.primary.dark,
+        fontWeight: '800',
+      },
       progressCard: {
         borderRadius: 16,
         backgroundColor: '#FFFFFF',
@@ -447,6 +492,10 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   const executionResultRef = useRef(null);
   const executionIndexRef = useRef(0);
   const executionTimerRef = useRef(null);
+  const [hintIndex, setHintIndex] = useState(0);
+  const [assistantMessage, setAssistantMessage] = useState(
+    'Great try! Think about the next block before you run.',
+  );
 
   const addBlock = (blockId) => {
     if (workspace.length >= 12) {
@@ -572,6 +621,11 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     );
 
     if (!validation.ok) {
+      setAssistantMessage(
+        validation.code === 'collision'
+          ? 'Can you turn left or right to avoid the obstacle?'
+          : 'Great try! Check the next block and puzzle hint.',
+      );
       setExecutionState(
         validation.code === 'collision' ||
         validation.code === 'invalid-instruction' ||
@@ -582,6 +636,12 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       return;
     }
 
+    const stars = calculateStars({
+      completed: true,
+      blockCount: workspace.length,
+      efficientBlockLimit: 5,
+    });
+    setAssistantMessage('Excellent! You solved the puzzle!');
     setExecutionState('completed');
     if (
       validation.ok &&
@@ -593,9 +653,17 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         currentUser.id,
         route.params.pathId,
         route.params.level,
-        3,
+        stars,
       );
     }
+    navigation.navigate('LevelCompletion', {
+      stars,
+      blockCount: workspace.length,
+      concept: puzzle.concept,
+      pathId: route.params?.pathId,
+      pathTitle: route.params?.pathTitle,
+      level: route.params?.level || 1,
+    });
   };
 
   const applyTraceItem = (traceItem) => {
@@ -969,6 +1037,30 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             />
           </View>
         </View>
+
+        <View style={styles.assistantCard}>
+          <Text style={styles.assistantRobot}>🤖</Text>
+          <View style={styles.assistantCopy}>
+            <Text style={styles.assistantTitle}>Robo assistant</Text>
+            <Text style={styles.assistantMessage}>{assistantMessage}</Text>
+          </View>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            const hint = getPuzzleHint(puzzle, hintIndex);
+            setHintIndex((current) => current + 1);
+            setAssistantMessage(hint.message);
+          }}
+          style={({ pressed }) => [
+            styles.hintButton,
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text style={styles.hintButtonIcon}>💡</Text>
+          <Text style={styles.hintButtonText}>Hint</Text>
+        </Pressable>
 
         <View style={styles.controls}>
           <Pressable

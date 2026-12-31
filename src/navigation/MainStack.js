@@ -9,6 +9,7 @@ import ProgressScreen from '../screens/ProgressScreen';
 import AchievementsScreen from '../screens/AchievementsScreen';
 import ProjectsScreen from '../screens/ProjectsScreen';
 import GalleryScreen from '../screens/GalleryScreen';
+import LevelCompletionScreen from '../screens/LevelCompletionScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -29,6 +30,7 @@ export default function MainStack() {
       <Stack.Screen name="Achievements" component={AchievementsScreen} />
       <Stack.Screen name="Projects" component={ProjectsScreen} />
       <Stack.Screen name="Gallery" component={GalleryScreen} />
+      <Stack.Screen name="LevelCompletion" component={LevelCompletionScreen} />
     </Stack.Navigator>
   );
 }

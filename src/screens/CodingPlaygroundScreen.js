@@ -16,6 +16,7 @@ import {
   getProgrammingBlock,
 } from '../data/programmingBlocks';
 import DraggableProgrammingBlock from '../components/DraggableProgrammingBlock';
+import { executeProgram } from '../engine/blockExecutor';
 
 export default function CodingPlaygroundScreen({ navigation, route }) {
   const { currentUser } = useAuth();
@@ -350,6 +351,20 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         color: mobileTheme.colors.text.secondary,
         marginTop: 4,
       },
+      errorCard: {
+        borderRadius: 16,
+        backgroundColor: '#FFE3E2',
+        marginTop: 12,
+        padding: 14,
+      },
+      errorTitle: {
+        color: mobileTheme.colors.error.dark,
+        fontWeight: '800',
+      },
+      errorText: {
+        color: mobileTheme.colors.text.secondary,
+        marginTop: 4,
+      },
       pressed: {
         opacity: 0.82,
         transform: [{ scale: 0.985 }],
@@ -363,6 +378,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   const [robotPosition, setRobotPosition] = useState(puzzle.start);
   const [executionState, setExecutionState] = useState('ready');
   const [collectedStars, setCollectedStars] = useState([]);
+  const [executionError, setExecutionError] = useState('');
 
   const addBlock = (blockId) => {
     if (workspace.length >= 12) {
@@ -373,12 +389,17 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
       blockId === 'if_path_clear' ||
       blockId === 'if_obstacle' ||
       blockId === 'else';
+    const functionBlock =
+      blockId === 'create_function' ||
+      blockId === 'define_function';
 
     const node = loopBlock
       ? { kind: 'loop', blockId, children: [] }
       : conditionBlock
-        ? { kind: 'condition', blockId, children: [] }
-        : { kind: 'block', blockId };
+        ? { kind: 'condition', blockId, children: [], elseChildren: [] }
+        : functionBlock
+          ? { kind: 'function', blockId, name: 'main', children: [] }
+          : { kind: 'block', blockId };
 
     setWorkspace((current) => [...current, node]);
   };
@@ -391,11 +412,16 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         blockId === 'if_path_clear' ||
         blockId === 'if_obstacle' ||
         blockId === 'else';
+      const functionBlock =
+        blockId === 'create_function' ||
+        blockId === 'define_function';
       const node = loopBlock
         ? { kind: 'loop', blockId, children: [] }
         : conditionBlock
-          ? { kind: 'condition', blockId, children: [] }
-          : { kind: 'block', blockId };
+          ? { kind: 'condition', blockId, children: [], elseChildren: [] }
+          : functionBlock
+            ? { kind: 'function', blockId, name: 'main', children: [] }
+            : { kind: 'block', blockId };
       const next = [...current];
       next.splice(index, 0, node);
       return next.slice(0, 12);
@@ -430,6 +456,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     setRobotPosition(puzzle.start);
     setExecutionState('ready');
     setCollectedStars([]);
+    setExecutionError('');
   };
 
   const runProgram = () => {
@@ -439,57 +466,25 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     }
 
     setExecutionState('running');
-    let nextPosition = { ...puzzle.start };
-    const nextCollected = [];
-    const flatBlocks = workspace.flatMap((node) =>
-      node.kind === 'block'
-        ? [node.blockId]
-        : [node.blockId, ...node.children.map((child) => child.blockId)],
+    const result = executeProgram({ workspace, puzzle });
+    setExecutionError(result.error || '');
+    setRobotPosition(result.position);
+    setCollectedStars(
+      result.collectedStars.map((key) => {
+        const [row, column] = key.split('-');
+        return key;
+      }),
     );
 
-    flatBlocks.forEach((blockId) => {
-      if (
-        blockId === 'move_forward' &&
-        nextPosition.column < puzzle.grid.columns - 1
-      ) {
-        nextPosition = {
-          ...nextPosition,
-          column: nextPosition.column + 1,
-        };
-      } else if (blockId === 'turn_right') {
-        nextPosition = { ...nextPosition, direction: 'right' };
-      } else if (blockId === 'turn_left') {
-        nextPosition = { ...nextPosition, direction: 'left' };
-      }
+    if (result.error) {
+      setExecutionState('invalid');
+      return;
+    }
 
-      puzzle.collectibleStars.forEach((star) => {
-        if (
-          star.row === nextPosition.row &&
-          star.column === nextPosition.column
-        ) {
-          nextCollected.push(`${star.row}-${star.column}`);
-        }
-      });
-    });
-
-    setRobotPosition(nextPosition);
-    setCollectedStars(nextCollected);
-
-    const reachedDestination =
-      nextPosition.row === puzzle.destination.row &&
-      nextPosition.column === puzzle.destination.column;
-    const collectedAll =
-      puzzle.collectibleStars.every((star) =>
-        nextCollected.includes(`${star.row}-${star.column}`),
-      );
-
-    setExecutionState(
-      reachedDestination && collectedAll ? 'completed' : 'try-again',
-    );
+    setExecutionState(result.ok ? 'completed' : 'try-again');
 
     if (
-      reachedDestination &&
-      collectedAll &&
+      result.ok &&
       currentUser?.id &&
       route.params?.pathId &&
       route.params?.level
@@ -616,7 +611,9 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
                     ? 'Puzzle complete!'
                     : executionState === 'add-blocks'
                       ? 'Add at least one block'
-                      : 'Try another route'}
+                      : executionState === 'invalid'
+                        ? 'Fix your program'
+                        : 'Try another route'}
             </Text>
           </View>
         </View>
@@ -749,6 +746,12 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             <Text style={styles.hintText}>
               {puzzle.hints[0]}
             </Text>
+          </View>
+        ) : null}
+        {executionState === 'invalid' ? (
+          <View style={styles.errorCard}>
+            <Text style={styles.errorTitle}>Invalid instruction</Text>
+            <Text style={styles.errorText}>{executionError}</Text>
           </View>
         ) : null}
       </ScrollView>

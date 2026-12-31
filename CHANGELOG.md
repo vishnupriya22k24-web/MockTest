@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [404e1df] - 2026-12-31 12:49:29 IST
+
+- **Progression**: `0ae668a` --> `404e1df`
+- **Old Commit Hash**: `0ae668a`
+- **New Commit Hash**: `404e1df`
+- **Timestamp (IST)**: `2026-12-31 12:49:29 IST`
+- **Commit Message**: `implement level selection and unlocking`
+
+### Progression Summary
+Implemented persistent level completion and star ratings for each learning path.
+Locked levels until the previous level is completed and used three difficulty categories.
+Added level status, rewards, completion feedback and a return-to-levels flow.
+
+### Keylogger Report
+The latest keylogger log is present at setup/keylogger/Windows/logs/2026-12-31__12-00-16.log.
+No level unlocking comparison could be reconstructed reliably from the available log content.
+The unlock commit added level progress storage and updated level and playground screens.
+
+---
+
 ## [9ae46cf] - 2026-12-31 12:43:14 IST
 
 - **Progression**: `6b31851` --> `9ae46cf`

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   SafeAreaView,
@@ -14,9 +14,8 @@ import { completeLevel } from '../utils/levelProgress';
 import { levels } from '../data/levels';
 import {
   getProgrammingBlock,
-  programmingBlockList,
 } from '../data/programmingBlocks';
-import { ProgrammingBlock } from '../components/ProgrammingBlock';
+import DraggableProgrammingBlock from '../components/DraggableProgrammingBlock';
 
 export default function CodingPlaygroundScreen({ navigation, route }) {
   const { currentUser } = useAuth();
@@ -214,6 +213,60 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
         gap: 8,
         paddingTop: 10,
       },
+      workspaceItem: {
+        alignItems: 'center',
+      },
+      nestedContainer: {
+        width: 92,
+        minHeight: 64,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 2,
+        borderColor: '#DAD5EC',
+        borderStyle: 'dashed',
+        borderRadius: 12,
+        backgroundColor: '#F7F8FF',
+        marginTop: 6,
+        padding: 6,
+      },
+      nestedTitle: {
+        color: mobileTheme.colors.text.secondary,
+        fontSize: 9,
+        fontWeight: '800',
+        textAlign: 'center',
+      },
+      nestedAdd: {
+        minHeight: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 8,
+        backgroundColor: '#FFFFFF',
+        marginTop: 5,
+        paddingHorizontal: 5,
+      },
+      nestedAddText: {
+        color: mobileTheme.colors.primary.dark,
+        fontSize: 9,
+        fontWeight: '800',
+      },
+      deleteButton: {
+        position: 'absolute',
+        right: -5,
+        top: -5,
+        width: 24,
+        height: 24,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 12,
+        backgroundColor: '#EF6461',
+        zIndex: 20,
+      },
+      deleteText: {
+        color: '#FFFFFF',
+        fontSize: 16,
+        lineHeight: 18,
+        fontWeight: '800',
+      },
       emptyWorkspace: {
         width: 280,
         height: 96,
@@ -306,6 +359,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
   }, [route.params, routePuzzleId]);
 
   const [workspace, setWorkspace] = useState([]);
+  const workspaceRef = useRef(null);
   const [robotPosition, setRobotPosition] = useState(puzzle.start);
   const [executionState, setExecutionState] = useState('ready');
   const [collectedStars, setCollectedStars] = useState([]);
@@ -314,11 +368,61 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     if (workspace.length >= 12) {
       return;
     }
-    setWorkspace((current) => [...current, blockId]);
+    const loopBlock = blockId.startsWith('repeat_');
+    const conditionBlock =
+      blockId === 'if_path_clear' ||
+      blockId === 'if_obstacle' ||
+      blockId === 'else';
+
+    const node = loopBlock
+      ? { kind: 'loop', blockId, children: [] }
+      : conditionBlock
+        ? { kind: 'condition', blockId, children: [] }
+        : { kind: 'block', blockId };
+
+    setWorkspace((current) => [...current, node]);
+  };
+
+  const dropBlockFromToolbox = ({ blockId, x }) => {
+    const index = Math.max(0, Math.min(workspace.length, Math.floor(x / 100)));
+    setWorkspace((current) => {
+      const loopBlock = blockId.startsWith('repeat_');
+      const conditionBlock =
+        blockId === 'if_path_clear' ||
+        blockId === 'if_obstacle' ||
+        blockId === 'else';
+      const node = loopBlock
+        ? { kind: 'loop', blockId, children: [] }
+        : conditionBlock
+          ? { kind: 'condition', blockId, children: [] }
+          : { kind: 'block', blockId };
+      const next = [...current];
+      next.splice(index, 0, node);
+      return next.slice(0, 12);
+    });
   };
 
   const removeBlock = (index) => {
     setWorkspace((current) => current.filter((_, itemIndex) => itemIndex !== index));
+  };
+
+  const moveWorkspaceBlock = (index, x) => {
+    setWorkspace((current) => {
+      if (index >= current.length) {
+        return current;
+      }
+      const targetIndex = Math.max(
+        0,
+        Math.min(current.length - 1, Math.floor(x / 100)),
+      );
+      if (targetIndex === index) {
+        return current;
+      }
+      const next = [...current];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      return next;
+    });
   };
 
   const resetPuzzle = () => {
@@ -337,8 +441,13 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
     setExecutionState('running');
     let nextPosition = { ...puzzle.start };
     const nextCollected = [];
+    const flatBlocks = workspace.flatMap((node) =>
+      node.kind === 'block'
+        ? [node.blockId]
+        : [node.blockId, ...node.children.map((child) => child.blockId)],
+    );
 
-    workspace.forEach((blockId) => {
+    flatBlocks.forEach((blockId) => {
       if (
         blockId === 'move_forward' &&
         nextPosition.column < puzzle.grid.columns - 1
@@ -524,10 +633,11 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             {puzzle.availableBlocks.map((blockId) => {
               const block = getProgrammingBlock(blockId);
               return (
-                <ProgrammingBlock
+                <DraggableProgrammingBlock
                   key={blockId}
                   block={block}
-                  onPress={() => addBlock(blockId)}
+                  workspaceRef={workspaceRef}
+                  onDrop={dropBlockFromToolbox}
                 />
               );
             })}
@@ -540,6 +650,7 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             <Text style={styles.blockCount}>{workspace.length}/12</Text>
           </View>
           <ScrollView
+            ref={workspaceRef}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.workspace}
@@ -547,20 +658,60 @@ export default function CodingPlaygroundScreen({ navigation, route }) {
             {workspace.length === 0 ? (
               <View style={styles.emptyWorkspace}>
                 <Text style={styles.emptyText}>
-                  Tap colourful blocks to add them here
+                    Drag blocks from the toolbox and drop them here
                 </Text>
               </View>
             ) : (
-              workspace.map((blockId, index) => {
-                const block = getProgrammingBlock(blockId);
+              workspace.map((node, index) => {
+                const block = getProgrammingBlock(node.blockId);
                 return (
-                  <ProgrammingBlock
-                    key={`${blockId}-${index}`}
+                  <View key={`${node.blockId}-${index}`} style={styles.workspaceItem}>
+                  <DraggableProgrammingBlock
                     block={block}
                     compact
                     number={index + 1}
-                    onPress={() => removeBlock(index)}
+                    workspaceRef={workspaceRef}
+                    onDrop={(drop) => moveWorkspaceBlock(index, drop.x)}
                   />
+                    {node.kind !== 'block' ? (
+                      <View style={styles.nestedContainer}>
+                        <Text style={styles.nestedTitle}>
+                          {node.kind === 'loop' ? 'Repeat inside' : 'IF / ELSE inside'}
+                        </Text>
+                        {node.children.length === 0 ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                              setWorkspace((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === index
+                                    ? {
+                                        ...item,
+                                        children: [
+                                          ...item.children,
+                                          { kind: 'block', blockId: 'move_forward' },
+                                        ],
+                                      }
+                                    : item,
+                                ),
+                              );
+                            }}
+                            style={styles.nestedAdd}
+                          >
+                            <Text style={styles.nestedAddText}>+ Add block</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete ${block.label}`}
+                      onPress={() => removeBlock(index)}
+                      style={styles.deleteButton}
+                    >
+                      <Text style={styles.deleteText}>×</Text>
+                    </Pressable>
+                  </View>
                 );
               })
             )}

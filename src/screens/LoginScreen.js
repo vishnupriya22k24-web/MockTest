@@ -1,0 +1,108 @@
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import AppTextInput from '../components/AppTextInput.native';
+import AppButton from '../components/AppButton.native';
+import { mobileTheme } from '../theme/mobileTheme';
+
+export default function LoginScreen({ navigation }) {
+  const [secure, setSecure] = useState(true);
+
+  return (
+    <SafeAreaView style={styles.page}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable onPress={() => navigation.goBack()}>
+          <Text style={styles.back}>← Back</Text>
+        </Pressable>
+        <View style={styles.card}>
+          <Text style={styles.title}>Welcome back!</Text>
+          <Text style={styles.intro}>Log in and continue your coding adventure.</Text>
+          <AppTextInput
+            label="Email or username"
+            placeholder="Enter email or username"
+            autoCapitalize="none"
+            autoComplete="username"
+            keyboardType="email-address"
+          />
+          <View style={styles.passwordWrap}>
+            <AppTextInput
+              label="Password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              secureTextEntry={secure}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={secure ? 'Show password' : 'Hide password'}
+              onPress={() => setSecure((value) => !value)}
+              style={styles.eye}
+            >
+              <Text>{secure ? 'Show' : 'Hide'}</Text>
+            </Pressable>
+          </View>
+          <Pressable onPress={() => {}}>
+            <Text style={styles.link}>Forgot password?</Text>
+          </Pressable>
+          <AppButton text="Log in" onPress={() => {}} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Registration')}
+          >
+            <Text style={styles.register}>
+              New here? <Text style={styles.linkInline}>Register</Text>
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: mobileTheme.colors.background.primary },
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  back: {
+    marginBottom: 16,
+    color: mobileTheme.colors.text.secondary,
+    fontWeight: '800',
+  },
+  card: {
+    gap: 16,
+    borderRadius: mobileTheme.borderRadius.xl,
+    backgroundColor: '#FFFFFF',
+    padding: 24,
+  },
+  title: {
+    color: mobileTheme.colors.text.primary,
+    fontSize: 34,
+    fontWeight: '800',
+  },
+  intro: {
+    color: mobileTheme.colors.text.secondary,
+  },
+  passwordWrap: { position: 'relative' },
+  eye: {
+    position: 'absolute',
+    right: 10,
+    bottom: 14,
+  },
+  link: {
+    alignSelf: 'flex-end',
+    color: mobileTheme.colors.primary.dark,
+    fontWeight: '800',
+  },
+  register: {
+    textAlign: 'center',
+    color: mobileTheme.colors.text.secondary,
+  },
+  linkInline: {
+    color: mobileTheme.colors.primary.dark,
+    fontWeight: '800',
+  },
+});

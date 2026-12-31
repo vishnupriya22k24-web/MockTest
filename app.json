@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "LittleCoders",
+    "slug": "littlecoders",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "backgroundColor": "#F7F8FF",
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "android": {
+      "package": "com.littlecoders.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.littlecoders.app"
+    },
+    "plugins": [
+      "expo-status-bar"
+    ]
+  }
+}

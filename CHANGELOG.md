@@ -4,6 +4,26 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [d05e410] - 2026-12-31 12:34:40 IST
+
+- **Progression**: `0c00747` --> `d05e410`
+- **Old Commit Hash**: `0c00747`
+- **New Commit Hash**: `d05e410`
+- **Timestamp (IST)**: `2026-12-31 12:34:40 IST`
+- **Commit Message**: `Implement persistent authentication session`
+
+### Progression Summary
+Added a startup loading screen while AsyncStorage restores the saved session.
+Logged-in users now reopen directly in the MainStack and Dashboard flow.
+Stale or malformed sessions are cleared so logged-out users see the Welcome screen.
+
+### Keylogger Report
+The latest keylogger log is present at setup/keylogger/Windows/logs/2026-12-31__12-00-16.log.
+No persistent-session comparison could be reconstructed reliably from the available log content.
+The session commit added App startup routing and a dedicated loading screen.
+
+---
+
 ## [8837354] - 2026-12-31 12:22:45 IST
 
 - **Progression**: `a8de5f4` --> `8837354`
